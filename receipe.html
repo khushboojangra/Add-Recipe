@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Recipe Book App</title>
+  <style>
+    :root {
+      --bg-color: #fff8f0;
+      --text-color: #333;
+      --card-bg: #fff;
+      --button-bg: #6b4f8a;
+      --danger-bg: #d9534f;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 800px;
+      margin: auto;
+      padding: 20px;
+    }
+
+    h1, h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 30px;
+    }
+
+    input, textarea {
+      padding: 10px;
+      border: 1px solid #aaa;
+      border-radius: 8px;
+      font-size: 1rem;
+      resize: none;
+      background-color: var(--card-bg);
+      color: var(--text-color);
+    }
+
+    button {
+      padding: 10px;
+      background-color: var(--button-bg);
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    #clear-btn {
+      background-color: var(--danger-bg);
+    }
+
+    .recipe-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 15px;
+    }
+
+    .recipe-card {
+      background-color: var(--card-bg);
+      border: 1px solid #ccc;
+      border-radius: 12px;
+      padding: 15px;
+      box-shadow: 2px 2px 8px rgba(0,0,0,0.1);
+    }
+
+    .recipe-card h3 {
+      margin-bottom: 10px;
+    }
+
+    .recipe-card p {
+      margin-bottom: 5px;
+    }
+
+    .card-buttons {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 10px;
+    }
+
+    .edit-btn, .delete-btn {
+      background-color: var(--button-bg);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+
+    .delete-btn {
+      background-color: var(--danger-bg);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📖 My Recipe Book</h1>
+
+    <form id="recipe-form">
+      <input type="text" id="title" placeholder="Recipe Title" required>
+      <textarea id="ingredients" placeholder="Ingredients" required></textarea>
+      <textarea id="instructions" placeholder="Instructions" required></textarea>
+      <button type="submit">Add Recipe</button>
+      <button type="button" id="clear-btn">Clear All</button>
+    </form>
+
+    <h2>🍲 Recipes</h2>
+    <div id="recipe-list" class="recipe-list"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById('recipe-form');
+    const recipeList = document.getElementById('recipe-list');
+    const clearBtn = document.getElementById('clear-btn');
+
+    let editingCard = null;
+    let recipes = JSON.parse(localStorage.getItem('recipes')) || [];
+
+    function saveRecipesToLocalStorage() {
+      localStorage.setItem('recipes', JSON.stringify(recipes));
+    }
+
+    function renderRecipes() {
+      recipeList.innerHTML = '';
+      recipes.forEach((recipe, index) => {
+        const recipeCard = document.createElement('div');
+        recipeCard.className = 'recipe-card';
+        recipeCard.innerHTML = `
+          <h3>${recipe.title}</h3>
+          <p><strong>Ingredients:</strong><br><span class="ingredients">${recipe.ingredients.replace(/\n/g, '<br>')}</span></p>
+          <p><strong>Instructions:</strong><br><span class="instructions">${recipe.instructions.replace(/\n/g, '<br>')}</span></p>
+          <div class="card-buttons">
+            <button class="edit-btn" data-index="${index}">✏️ Edit</button>
+            <button class="delete-btn" data-index="${index}">🗑️ Delete</button>
+          </div>
+        `;
+        recipeList.appendChild(recipeCard);
+      });
+    }
+
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+
+      const title = document.getElementById('title').value;
+      const ingredients = document.getElementById('ingredients').value;
+      const instructions = document.getElementById('instructions').value;
+
+      if (editingCard !== null) {
+        recipes[editingCard] = { title, ingredients, instructions };
+        editingCard = null;
+      } else {
+        recipes.push({ title, ingredients, instructions });
+      }
+
+      saveRecipesToLocalStorage();
+      renderRecipes();
+      form.reset();
+    });
+
+    clearBtn.addEventListener('click', function () {
+      if (confirm("Are you sure you want to delete all recipes?")) {
+        recipes = [];
+        saveRecipesToLocalStorage();
+        renderRecipes();
+      }
+    });
+
+    recipeList.addEventListener('click', function(e) {
+      const index = e.target.getAttribute('data-index');
+      if (e.target.classList.contains('delete-btn')) {
+        recipes.splice(index, 1);
+        saveRecipesToLocalStorage();
+        renderRecipes();
+      }
+
+      if (e.target.classList.contains('edit-btn')) {
+        const recipe = recipes[index];
+        document.getElementById('title').value = recipe.title;
+        document.getElementById('ingredients').value = recipe.ingredients;
+        document.getElementById('instructions').value = recipe.instructions;
+        editingCard = index;
+      }
+    });
+
+    // Load recipes on page load
+    renderRecipes();
+  </script>
+</body>
+</html>
